@@ -1,22 +1,44 @@
+<%# event.ejs: Szczegóły wydarzenia (GET /events/:id): data, godzina, miejsce, opis
+   i ramka z ceną oraz przyciskiem wyboru miejsc. -%>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title><%= event.title %></title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <%- include('head', { title: event.title }) %>
 </head>
 <body>
   <%- include('nav') %>
-  <div class="container mt-4">
-    <a href="/events">&larr; All events</a>
-    <h1 class="mt-3"><%= event.title %></h1>
-    <p><%= event.event_date.toLocaleString('pl-PL') %></p>
-    <p><%= event.description %></p>
-    <% if (event.min_price === null) { %>
-      <p><span class="badge bg-secondary">Sold out</span></p>
-    <% } else { %>
-      <p class="fw-bold">From <%= event.min_price %> PLN</p>
-    <% } %>
-    <a href="/events/<%= event.id %>/seats" class="btn btn-success">Choose seats</a>
-  </div>
+  <% const past = event.event_date < new Date(); %>
+  <main class="container">
+    <a href="/events" class="back-link">&larr; All events</a>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <h1 class="mb-3"><%= event.title %></h1>
+        <ul class="event-facts">
+          <li><strong>Date</strong> <%= fmt.date(event.event_date) %></li>
+          <li><strong>Time</strong> <%= fmt.time(event.event_date) %></li>
+          <li><strong>Venue</strong> <%= event.arena_name %></li>
+        </ul>
+        <% if (event.description) { %>
+          <p style="max-width: 65ch; white-space: pre-line;"><%= event.description %></p>
+        <% } %>
+      </div>
+      <div class="col-lg-4">
+        <div class="panel booking-box">
+          <% if (past) { %>
+            <p class="mb-0">This event has ended.</p>
+          <% } else if (event.min_price === null) { %>
+            <span class="tag tag-sold mb-2">Sold out</span>
+            <p class="text-muted mb-0">All seats are booked or in someone's cart.
+              Seats from expired carts come back within 15 minutes.</p>
+          <% } else { %>
+            <p class="text-muted mb-1">Tickets from</p>
+            <p class="price-big mb-3"><%= fmt.price(event.min_price) %></p>
+            <a href="/events/<%= event.id %>/seats" class="btn btn-primary btn-lg w-100">Choose seats</a>
+            <p class="text-muted small mt-3 mb-0">Seats you pick are held in your cart for 15 minutes.</p>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </main>
 </body>
 </html>

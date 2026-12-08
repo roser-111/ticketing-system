@@ -1,9 +1,15 @@
+// =====================================================================
+// services/ticketService.js: bilety.
+// - tworzy i sprawdza tokeny do kodów QR (podpis HMAC z TICKET_SECRET),
+// - generuje plik PDF z biletami (biblioteki pdfkit i qrcode).
+// =====================================================================
 
 const PDFDocument = require("pdfkit");
 const QRCode = require("qrcode");
 const crypto = require("crypto");
 const path = require("path");
 
+// Czcionka z polskimi znakami (wbudowane czcionki PDF ich nie mają)
 const FONT_PATH = path.join(
   __dirname,
   "..",
@@ -23,6 +29,8 @@ const COLORS = {
   black: "#1E293B"
 };
 
+// Token do kodu QR: "numer_biletu.podpis". Podpis HMAC może wyliczyć tylko
+// serwer (zna TICKET_SECRET), więc nie da się podrobić biletu.
 function createTicketToken(ticketId) {
   const secret = process.env.TICKET_SECRET;
 
@@ -38,6 +46,7 @@ function createTicketToken(ticketId) {
   return `${ticketId}.${signature}`;
 }
 
+// Hash SHA-256 tokenu. W bazie zapisujemy hash, a nie sam token.
 function hashTicketToken(token) {
   return crypto
     .createHash("sha256")
@@ -45,6 +54,9 @@ function hashTicketToken(token) {
     .digest("hex");
 }
 
+// Sprawdza token z zeskanowanego kodu QR. Zwraca numer biletu i hash tokenu
+// albo null, gdy token jest podrobiony lub ma zły format.
+// (Przygotowane pod przyszłe sprawdzanie biletów przy wejściu.)
 function verifyTicketToken(token) {
   if (typeof token !== "string") {
     return null;

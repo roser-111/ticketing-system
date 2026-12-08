@@ -1,0 +1,101 @@
+<%# cart.ejs: Koszyk (GET /cart): miejsca pogrupowane według wydarzeń, przyciski Usuń,
+   podsumowanie z kwotą, płatność i licznik czasu rezerwacji.
+   Po upływie czasu strona sama się odświeża (data-reload). -%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('head', { title: 'Cart' }) %>
+</head>
+<body>
+  <%- include('nav') %>
+  <main class="container">
+    <div class="page-header"><h1>Cart</h1></div>
+    <% if (notice) { %><div class="alert alert-warning"><%= notice %></div><% } %>
+
+    <% if (events.length === 0) { %>
+      <div class="panel text-center py-5">
+        <p class="mb-3">Your cart is empty.</p>
+        <a href="/events" class="btn btn-primary">Browse events</a>
+      </div>
+    <% } else { %>
+      <div class="hold-banner">
+        <span>Your seats are held for you. Pay before the time runs out.</span>
+        <span class="hold-time" data-cart-seconds="<%= secondsLeft %>" data-reload></span>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-8 d-grid gap-3">
+          <% events.forEach(ev => { %>
+            <article class="ticket">
+              <div class="ticket-stub">
+                <span class="ticket-day"><%= fmt.day(ev.event_date) %></span>
+                <span class="ticket-month"><%= fmt.month(ev.event_date) %></span>
+              </div>
+              <div class="ticket-body">
+                <h2 class="h3"><%= ev.title %></h2>
+                <p class="ticket-meta mb-1"><%= fmt.date(ev.event_date) %>, <%= fmt.time(ev.event_date) %></p>
+                <ul class="line-items">
+                  <% ev.seats.forEach(seat => { %>
+                    <li>
+                      <span>Section <%= seat.section %>, row <%= seat.row_num %>, seat <%= seat.seat_number %></span>
+                      <span class="actions">
+                        <%= fmt.price(seat.price) %>
+                        <form method="POST" action="/cart/remove">
+                          <input type="hidden" name="items" value="<%= seat.id %>">
+                          <button class="btn-remove">Remove</button>
+                        </form>
+                      </span>
+                    </li>
+                  <% }) %>
+                  <% if (ev.floor.length > 0) { %>
+                    <li>
+                      <span>Floor (standing) × <%= ev.floor.length %></span>
+                      <span class="actions">
+                        <%= fmt.price(ev.floor.reduce((sum, f) => sum + Number(f.price), 0)) %>
+                        <form method="POST" action="/cart/remove">
+                          <% ev.floor.forEach(f => { %>
+                            <input type="hidden" name="items" value="<%= f.id %>">
+                          <% }) %>
+                          <button class="btn-remove">Remove</button>
+                        </form>
+                      </span>
+                    </li>
+                  <% } %>
+                </ul>
+                <div class="ticket-foot">
+                  <a href="/events/<%= ev.id %>/seats">Add more seats</a>
+                  <span>Subtotal <span class="price"><%= fmt.price(ev.subtotal) %></span></span>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+
+        <div class="col-lg-4">
+          <aside class="panel summary">
+            <h2 class="h3 mb-3">Summary</h2>
+            <% events.forEach(ev => { %>
+              <div class="summary-row">
+                <span class="text-truncate me-2"><%= ev.title %></span>
+                <span><%= fmt.price(ev.subtotal) %></span>
+              </div>
+            <% }) %>
+            <div class="summary-total">
+              <span>Total</span>
+              <span class="price"><%= fmt.price(total) %></span>
+            </div>
+            <form method="POST" action="/cart/pay">
+              <button class="btn btn-success btn-lg w-100">Pay <%= fmt.price(total) %></button>
+            </form>
+            <p class="text-muted small mt-2 mb-3">Payment is simulated. Your tickets are emailed after paying.</p>
+            <form method="POST" action="/cart/clear"
+                  onsubmit="return confirm('Remove everything from your cart?')">
+              <button class="btn btn-outline-secondary w-100">Empty cart</button>
+            </form>
+          </aside>
+        </div>
+      </div>
+    <% } %>
+  </main>
+</body>
+</html>

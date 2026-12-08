@@ -1,29 +1,24 @@
+<%# seat_block.ejs: Fragment: jeden prostokątny sektor (rzędy miejsc jeden pod drugim).
+   Każde miejsce to ukryty checkbox + etykieta w kolorze ceny.
+   Opcje: reverse (odwrotna kolejność rzędów), vertical (rzędy pionowo),
+   labelPos (gdzie napis "Section X"). -%>
 <% const rowList = Object.entries(rows); if (locals.reverse) rowList.reverse(); %>
 <div class="<%= locals.labelPos === 'bottom' ? 'd-flex flex-column-reverse' : locals.labelPos === 'right' ? 'd-flex flex-row-reverse align-items-center gap-2' : '' %>">
-  <h6 class="text-center <%= locals.labelPos ? 'my-2' : '' %>">Section <%= section %></h6>
+  <h6 class="section-label text-center <%= locals.labelPos ? 'my-2' : '' %>">Section <%= section %></h6>
   <div class="d-flex justify-content-center gap-1 <%= locals.vertical ? 'flex-row' : 'flex-column' %>">
     <% rowList.forEach(([rowNum, rowSeats]) => { %>
       <div class="d-flex gap-1 <%= locals.vertical ? 'flex-column' : 'flex-row' %> <%= locals.alignStart ? 'justify-content-start' : 'justify-content-center' %>">
         <% rowSeats.forEach(seat => { %>
           <input type="checkbox" class="btn-check" name="seats"
-                 value="<%= seat.id %>" id="seat<%= seat.id %>"
+                 value="<%= seat.id %>" id="seat<%= seat.id %>" data-price="<%= seat.price %>"
                  <%= seat.taken ? 'disabled' : '' %>>
-          <label class="btn seat-btn <%= seat.taken ? 'btn-secondary' : 'seat-free' %>"
+          <label class="btn seat-btn <%= seat.in_cart ? 'btn-dark' : seat.taken ? 'btn-secondary' : 'seat-free' %>"
                  for="seat<%= seat.id %>"
                  style="--seat-color: <%= priceColors[seat.price] %>"
-                 title="Row <%= rowNum %>, seat <%= seat.seat_number %> – <%= seat.price %> PLN"><%= seat.seat_number %></label>
+                 title="Row <%= rowNum %>, seat <%= seat.seat_number %> – <%= seat.price %> PLN<%= seat.in_cart ? ' (in your cart)' : '' %>"><%= seat.seat_number %></label>
         <% }) %>
       </div>
     <% }) %>
   </div>
 </div>
 
-<script>
-  window.addEventListener("pageshow", function () {
-    document.querySelectorAll('input[name="seats"]').forEach(seat => {
-      if (!seat.disabled) {
-        seat.checked = false;
-      }
-    });
-  });
-</script>

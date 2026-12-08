@@ -1,17 +1,47 @@
-<nav class="navbar navbar-light bg-light px-3">
-  <a class="navbar-brand" href="/">Tickets</a>
-  <div>
-    <a href="/events" class="me-2">Events</a>
-    <% if (user) { %>
-      <span class="me-2"><%= user.email %></span>
-      <a href="/orders" class="me-2">My orders</a>
-      <% if (user.role === 'admin') { %>
-      <a href="/admin/orders" class="me-2">All orders</a>
-<% } %>
-      <a href="/logout">Log out</a>
-    <% } else { %>
-      <a href="/login" class="me-2">Login</a>
-      <a href="/register">Register</a>
-    <% } %>
+<%# nav.ejs: Górne menu na każdej stronie. Pokazuje inne linki dla gościa, użytkownika
+   i admina, liczbę miejsc w koszyku i licznik czasu rezerwacji.
+   Skrypt na dole odlicza czas (każdy element z data-cart-seconds). -%>
+<% const here = (prefix) => locals.path && (locals.path === prefix || locals.path.startsWith(prefix + '/')) ? 'active' : ''; %>
+<nav class="site-nav">
+  <div class="container">
+    <a class="brand" href="/">Ticketing IT2026</a>
+    <div class="nav-links">
+      <a href="/events" class="<%= here('/events') %>">Events</a>
+      <% if (user) { %>
+        <a href="/cart" class="<%= here('/cart') %>">Cart<% if (locals.cart && cart.count > 0) { %> (<%= cart.count %>)<span class="cart-timer" data-cart-seconds="<%= cart.seconds_left %>"></span><% } %></a>
+        <a href="/orders" class="<%= here('/orders') %>">My orders</a>
+        <% if (user.role === 'admin') { %>
+          <a href="/admin/orders" class="<%= here('/admin/orders') %>">All orders</a>
+        <% } %>
+        <a href="/account/password" class="<%= here('/account/password') %>">Change password</a>
+        <span class="nav-user"><%= user.email %></span>
+        <a href="/logout">Log out</a>
+      <% } else { %>
+        <a href="/login" class="<%= here('/login') %>">Log in</a>
+        <a href="/register" class="btn btn-primary btn-sm text-white px-3">Create account</a>
+      <% } %>
+    </div>
   </div>
 </nav>
+<script>
+  // Odliczanie czasu koszyka. Serwer podaje liczbę sekund, więc
+  // niedokładny zegar komputera nie ma znaczenia. Elementy z data-reload
+  // odświeżają stronę po upływie czasu.
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-cart-seconds]").forEach(function (el) {
+      var end = Date.now() + Number(el.dataset.cartSeconds) * 1000;
+      var timer;
+      function tick() {
+        var s = Math.max(0, Math.round((end - Date.now()) / 1000));
+        el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        if (s === 0) {
+          clearInterval(timer);
+          if ("reload" in el.dataset) location.reload();
+          else el.textContent = "expired";
+        }
+      }
+      timer = setInterval(tick, 1000);
+      tick();
+    });
+  });
+</script>

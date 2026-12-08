@@ -1,5 +1,13 @@
+// =====================================================================
+// services/emailService.js: wysyłanie e-maili (biblioteka nodemailer).
+// - potwierdzenie zakupu z biletami PDF w załączniku,
+// - link do resetu hasła.
+// Konto Gmail i hasło aplikacji są w pliku .env (EMAIL_USER, EMAIL_APP_PASSWORD).
+// =====================================================================
+
 const nodemailer = require("nodemailer");
 
+// Połączenie z serwerem pocztowym Gmail (wspólne dla wszystkich e-maili)
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
@@ -8,6 +16,8 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+// Wysyła potwierdzenie zakupu z plikiem PDF (wszystkie bilety zamówienia).
+// E-mail ma wersję HTML (ładną) i zwykły tekst (dla prostych programów pocztowych).
 async function sendOrderTickets(email, orderId, pdfBuffer) {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_APP_PASSWORD) {
     throw new Error("Brak konfiguracji Gmail w pliku .env");
@@ -205,4 +215,103 @@ Ticketing IT2026`,
   return info;
 }
 
-module.exports = { sendOrderTickets };
+// Wysyła link do ustawienia nowego hasła
+async function sendPasswordReset(email, resetUrl, validMinutes) {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_APP_PASSWORD) {
+    throw new Error("Brak konfiguracji Gmail w pliku .env");
+  }
+
+  const html = `
+  <!DOCTYPE html>
+  <html lang="pl">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset hasła</title>
+  </head>
+
+  <body style="margin: 0; padding: 30px 10px; background-color: #f1f5f9;
+               font-family: Arial, Helvetica, sans-serif; color: #1e293b;">
+
+    <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;
+                border-radius: 14px; overflow: hidden;">
+
+      <div style="background-color: #172554; padding: 30px 20px; text-align: center;">
+        <h1 style="color: #ffffff; margin: 0; font-size: 26px; letter-spacing: 1px;">
+          TICKETING IT2026
+        </h1>
+        <p style="color: #bfdbfe; margin: 10px 0 0; font-size: 12px; letter-spacing: 2px;">
+          TWOJE WYDARZENIA. TWOJE EMOCJE.
+        </p>
+      </div>
+
+      <div style="padding: 35px 25px;">
+        <h2 style="color: #172554; font-size: 25px; margin-top: 0;">
+          Reset hasła
+        </h2>
+
+        <p style="color: #64748b; font-size: 15px; line-height: 1.7;">
+          Otrzymaliśmy prośbę o zmianę hasła do Twojego konta.
+          Kliknij przycisk poniżej, aby ustawić nowe hasło.
+        </p>
+
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${resetUrl}" style="display: inline-block; background-color: #172554;
+             color: #ffffff; text-decoration: none; padding: 14px 28px;
+             border-radius: 8px; font-size: 15px; font-weight: bold;">
+            Ustaw nowe hasło
+          </a>
+        </div>
+
+        <p style="color: #64748b; font-size: 13px; line-height: 1.7;">
+          Link jest ważny przez ${validMinutes} minut i działa tylko raz.
+          Jeśli przycisk nie działa, skopiuj ten adres do przeglądarki:
+        </p>
+
+        <p style="font-size: 12px; word-break: break-all; color: #172554;">
+          ${resetUrl}
+        </p>
+
+        <p style="color: #64748b; font-size: 13px; line-height: 1.7;">
+          Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość.
+          Twoje hasło pozostanie bez zmian.
+        </p>
+      </div>
+
+      <div style="background-color: #f8fafc; border-top: 1px solid #e2e8f0;
+                  padding: 20px; text-align: center;">
+        <p style="color: #94a3b8; font-size: 11px; margin: 0;">
+          Wiadomość wygenerowana automatycznie.
+          Prosimy na nią nie odpowiadać.
+        </p>
+      </div>
+
+    </div>
+
+  </body>
+  </html>
+  `;
+
+  const info = await transporter.sendMail({
+    from: `"Ticketing IT2026" <${process.env.EMAIL_USER}>`,
+    to: email,
+    subject: "Reset hasła - Ticketing IT2026",
+    text: `Otrzymaliśmy prośbę o zmianę hasła do Twojego konta.
+
+Aby ustawić nowe hasło, otwórz ten link:
+${resetUrl}
+
+Link jest ważny przez ${validMinutes} minut i działa tylko raz.
+
+Jeśli to nie Ty prosiłeś o zmianę hasła, zignoruj tę wiadomość.
+
+Ticketing IT2026`,
+    html: html
+  });
+
+  console.log("Wiadomość z resetem hasła wysłana:", info.messageId);
+
+  return info;
+}
+
+module.exports = { sendOrderTickets, sendPasswordReset };

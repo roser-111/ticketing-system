@@ -1,0 +1,35 @@
+<%# event_ticket.ejs: Fragment: jedno wydarzenie narysowane jako bilet z kuponem z datą.
+   Używany na stronie głównej i na liście wydarzeń.
+   Pokazuje cenę "od", "Sold out" albo "Event has ended". -%>
+<% const past = event.event_date < new Date(); %>
+<article class="ticket <%= past ? 'is-past' : '' %> event-card" data-title="<%= event.title.toLowerCase() %>">
+  <div class="ticket-stub">
+    <span class="ticket-day"><%= fmt.day(event.event_date) %></span>
+    <span class="ticket-month"><%= fmt.month(event.event_date) %></span>
+  </div>
+  <div class="ticket-body">
+    <h2 class="h3"><a href="/events/<%= event.id %>" class="ticket-title stretched-link"><%= event.title %></a></h2>
+    <p class="ticket-meta">
+      <%= fmt.date(event.event_date) %>, <%= fmt.time(event.event_date) %><br>
+      <%= event.arena_name %>
+    </p>
+    <div class="ticket-foot">
+      <% if (past) { %>
+        <span class="tag">Event has ended</span>
+      <% } else if (event.min_price === null) { %>
+        <span class="tag tag-sold">Sold out</span>
+      <% } else { %>
+        <span>From <span class="price"><%= fmt.price(event.min_price) %></span></span>
+      <% } %>
+      <% if (user && user.role === 'admin') { %>
+        <div class="ticket-admin">
+          <a href="/admin/events/<%= event.id %>/edit" class="btn btn-sm btn-outline-secondary">Edit</a>
+          <form method="POST" action="/admin/events/<%= event.id %>/delete"
+                onsubmit="return confirm('Delete this event and all its bookings?')">
+            <button class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</article>

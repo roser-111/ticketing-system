@@ -1,6 +1,10 @@
+<%# corner_block.ejs: Fragment: narożny, trójkątny sektor stadionu (B i D).
+   Rząd r ma r miejsc i biegnie po skosie. Pozycję miejsca w siatce CSS
+   liczą gridRow i gridCol z numeru rzędu (r) i miejsca (n).
+   Na przycisku jest numer miejsca, a pełny opis w podpowiedzi (title). -%>
 <% const size = Object.keys(rows).length; %>
 <div class="<%= locals.labelPos === 'bottom' ? 'd-flex flex-column-reverse' : locals.labelPos === 'right' ? 'd-flex flex-row-reverse align-items-center gap-2' : '' %>">
-  <h6 class="text-center <%= locals.labelPos ? 'my-2' : '' %>">Section <%= section %></h6>
+  <h6 class="section-label text-center <%= locals.labelPos ? 'my-2' : '' %>">Section <%= section %></h6>
   <div class="corner-grid" style="grid-template-columns: repeat(<%= size %>, 20px)">
     <% Object.entries(rows).forEach(([rowNum, rowSeats]) => { %>
       <% rowSeats.forEach(seat => {
@@ -9,12 +13,12 @@
            const gridRow = locals.floorBelow ? size + 1 - n : n;
            const gridCol = r - n + 1; %>
         <input type="checkbox" class="btn-check" name="seats"
-               value="<%= seat.id %>" id="seat<%= seat.id %>"
+               value="<%= seat.id %>" id="seat<%= seat.id %>" data-price="<%= seat.price %>"
                <%= seat.taken ? 'disabled' : '' %>>
-       <label class="btn seat-btn <%= seat.taken ? 'btn-secondary' : 'seat-free' %>" 
+       <label class="btn seat-btn <%= seat.in_cart ? 'btn-dark' : seat.taken ? 'btn-secondary' : 'seat-free' %>"
                for="seat<%= seat.id %>"
                style="--seat-color: <%= priceColors[seat.price] %>; grid-row: <%= gridRow %>; grid-column: <%= gridCol %>"
-               title="Row <%= rowNum %>, seat <%= n %> – <%= seat.price %> PLN"><%= n %></label>
+               title="Row <%= rowNum %>, seat <%= n %> – <%= seat.price %> PLN<%= seat.in_cart ? ' (in your cart)' : '' %>"><%= n %></label>
       <% }) %>
     <% }) %>
   </div>
